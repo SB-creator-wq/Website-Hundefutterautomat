@@ -23,12 +23,30 @@
 
   <!-- DOWNLOAD-BUTTONS -->
   <p>
-    <a href="./code/futtermaschine.ino">
-      <img src="https://img.shields.io/badge/Code_herunterladen_(.ino)-111111?style=for-the-badge&logo=arduino&logoColor=white" alt="Code herunterladen" />
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="Komplettes Projekt herunterladen" />
     </a>
     &nbsp;&nbsp;
-    <a href="./models/hundefuttermaschine.stl">
-      <img src="https://img.shields.io/badge/3D--Modell_herunterladen_(.stl)-e5e7eb?style=for-the-badge" alt="3D-Modell herunterladen" />
+    <a href="https://githubusercontent.com">
+      <img src="https://img.shields.io/badge/Code_herunterladen_(.ino)-111111?style=for-the-badge&logo=arduino&logoColor=white" alt="Code herunterladen" />
+    </a>
+  </p>
+
+  <p>
+    <a href="https://githubusercontent.com">
+      <img src="https://shields.io" alt="Legs.STL herunterladen" />
+    </a>
+    &nbsp;
+    <a href="https://githubusercontent.com">
+      <img src="https://shields.io" alt="Tornillo.STL herunterladen" />
+    </a>
+    &nbsp;
+    <a href="https://githubusercontent.com">
+      <img src="https://shields.io" alt="dose-auf-base-v6-scale.stl herunterladen" />
+    </a>
+    &nbsp;
+    <a href="https://githubusercontent.com">
+      <img src="https://shields.io" alt="dose-mit-schraubdeckel-druckfertig-v6-laengsfenster.stl herunterladen" />
     </a>
   </p>
 
@@ -38,15 +56,15 @@
 
 ## Überblick
 
-Die **Automatische Hundefuttermaschine** kombiniert ein passgenaues, zylindrisches 3D-Druck-Gehäuse mit einer zuverlässigen Mikrocontroller-Steuerung. Über den oberen Schraubdeckel lässt sich das Trockenfutter leicht nachfüllen, während der **MG966R-Servo** im unteren Bereich die Ausgabe über die vordere Öffnung steuert[cite: 2].
+Die **Automatische Hundefuttermaschine** kombiniert ein passgenaues, zylindrisches 3D-Druck-Gehäuse mit einer zuverlässigen Mikrocontroller-Steuerung. Über den oberen Schraubdeckel lässt sich das Trockenfutter leicht nachfüllen, während der **MG966R-Servo** im unteren Bereich die Ausgabe über die vordere Öffnung steuert.
 
 ---
 
 ## Funktionen
 
 * **Präzise Futterausgabe:** Kräftiger MG966R-Metallgetriebe-Servo bewegt die Ausgabemechanik zuverlässig ohne Blockieren.
-* **Smarte Steuerung:** Der **Arduino UNO R4 WiFi** übernimmt Zeitpläne und ermöglicht WLAN- bzw. App-Steuerung (z. B. über Blynk)[cite: 2].
-* **Praktisches 3D-Design:** Zylindrischer Vorratsbehälter mit Schraubgewinde oben und integriertem Sockel für Elektronik und Auswurf[cite: 2].
+* **Smarte Steuerung:** Der **Arduino UNO R4 WiFi** übernimmt Zeitpläne und ermöglicht WLAN- bzw. App-Steuerung (z. B. über Blynk).
+* **Praktisches 3D-Design:** Zylindrischer Vorratsbehälter mit Schraubgewinde oben und integriertem Sockel für Elektronik und Auswurf.
 
 ---
 
@@ -57,26 +75,20 @@ Die **Automatische Hundefuttermaschine** kombiniert ein passgenaues, zylindrisch
 | **Mikrocontroller** | Arduino UNO R4 WiFi | Übernimmt Steuerung & WiFi-Verbindung |
 | **Antrieb** | MG966R Servo | Hohes Drehmoment mit Metallgetriebe |
 | **Stromversorgung** | Externes 5V–6V Netzteil | Servo **nicht** direkt über den 5V-Pin des Arduinos speisen; GND verbinden |
-| **Gehäuse** | 3D-Druck (`.stl`) | Bestehend aus Schraubdeckel, Vorratszylinder & Auswurfsockel[cite: 2] |
+| **Gehäuse** | 3D-Druck (`.stl`) | Bestehend aus Schraubdeckel, Vorratszylinder & Auswurfsockel |
 
 ---
 
 ## Downloads & Projektstruktur
 
-Klicke oben auf die Buttons oder lade die Dateien direkt aus den Ordnern herunter:
+Klicke oben auf die Buttons oder lade die Dateien direkt hier herunter:
 
-* **Arduino-Code:** [`code/futtermaschine.ino`](./code/futtermaschine.ino)
-* **3D-Modell:** ### Downloads
-
-[![Alles herunterladen (ZIP)](https://shields.io)](https://github.com)
-
-**Einzelne 3D-Druck-Dateien (.STL):**
-
-[![Legs.STL](https://shields.io)](https://githubusercontent.com)
-[![Tornillo.STL](https://shields.io)](https://githubusercontent.com)
-[![dose-auf-base-v6-scale.stl](https://shields.io)](https://githubusercontent.com)
-[![dose-mit-schraubdeckel.stl](https://shields.io)](https://githubusercontent.com)
-
+* **Arduino-Code:** [`code/futtermaschine.ino`](https://githubusercontent.com) *(Hinweis: Datei noch ins Repo hochladen)*
+* **3D-Modelle (`.stl`):**
+  * [`Legs.STL`](https://githubusercontent.com)
+  * [`Tornillo.STL`](https://githubusercontent.com)
+  * [`dose-auf-base-v6-scale.stl`](https://githubusercontent.com)
+  * [`dose-mit-schraubdeckel-druckfertig-v6-laengsfenster.stl`](https://githubusercontent.com)
 
 ---
 
