@@ -3,7 +3,7 @@
 <div align="center">
 
   <!-- BANNER / BILD -->
-  <img src="./assets/banner.jpg" alt="Automatische Hundefuttermaschine" width="100%" style="border-radius: 12px;" />
+  <img src="./Maschine.jpg" alt="Automatische Hundefuttermaschine" width="100%" style="border-radius: 12px;" />
 
   <br /><br />
 
