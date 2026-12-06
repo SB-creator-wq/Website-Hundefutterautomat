@@ -21,36 +21,6 @@
 
   <br />
 
-  <!-- DOWNLOAD-BUTTONS -->
-  <p>
-    <a href="https://github.com">
-      <img src="https://shields.io" alt="Komplettes Projekt herunterladen" />
-    </a>
-    &nbsp;&nbsp;
-    <a href="https://githubusercontent.com">
-      <img src="https://img.shields.io/badge/Code_herunterladen_(.ino)-111111?style=for-the-badge&logo=arduino&logoColor=white" alt="Code herunterladen" />
-    </a>
-  </p>
-
-  <p>
-    <a href="https://githubusercontent.com">
-      <img src="https://shields.io" alt="Legs.STL herunterladen" />
-    </a>
-    &nbsp;
-    <a href="https://githubusercontent.com">
-      <img src="https://shields.io" alt="Tornillo.STL herunterladen" />
-    </a>
-    &nbsp;
-    <a href="https://githubusercontent.com">
-      <img src="https://shields.io" alt="dose-auf-base-v6-scale.stl herunterladen" />
-    </a>
-    &nbsp;
-    <a href="https://githubusercontent.com">
-      <img src="https://shields.io" alt="dose-mit-schraubdeckel-druckfertig-v6-laengsfenster.stl herunterladen" />
-    </a>
-  </p>
-
-</div>
 
 ---
 
