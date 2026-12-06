@@ -66,8 +66,17 @@ Die **Automatische Hundefuttermaschine** kombiniert ein passgenaues, zylindrisch
 Klicke oben auf die Buttons oder lade die Dateien direkt aus den Ordnern herunter:
 
 * **Arduino-Code:** [`code/futtermaschine.ino`](./code/futtermaschine.ino)
-* **3D-Modell:** [`models/hundefuttermaschine.stl`](./models/hundefuttermaschine.stl)
-* **Banner-Bild:** [`assets/banner.jpg`](./assets/banner.jpg)
+* **3D-Modell:** ### Downloads
+
+[![Alles herunterladen (ZIP)](https://shields.io)](https://github.com)
+
+**Einzelne 3D-Druck-Dateien (.STL):**
+
+[![Legs.STL](https://shields.io)](https://githubusercontent.com)
+[![Tornillo.STL](https://shields.io)](https://githubusercontent.com)
+[![dose-auf-base-v6-scale.stl](https://shields.io)](https://githubusercontent.com)
+[![dose-mit-schraubdeckel.stl](https://shields.io)](https://githubusercontent.com)
+
 
 ---
 
