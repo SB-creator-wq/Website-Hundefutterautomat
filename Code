@@ -1,0 +1,269 @@
+/*************************************************************
+   Hundefuttermaschine - Arduino UNO R4 WiFi + Blynk
+- Start / Stopp über V0
+- Slider über V1: 1 Einheit = 1 Sekunde (z. B. 8 -> 8 Sek.)
+- 3 Zeitstempel über V2, V3, V4 (unterstützt "HH:MM" sowie Blynk-Sekunden wie 58380)
+- Ohne Rüttelmechanismus, mit Schritt-für-Schritt-Notizen
+ *************************************************************/
+
+//  SCHRITT 1: Blynk-Identität & Debug-Ausgabe festlegen
+#define BLYNK_PRINT Serial
+#define BLYNK_TEMPLATE_ID   "TMPL4dl5qDE2_"
+#define BLYNK_TEMPLATE_NAME "Hundefuttermaschiene Real"
+#define BLYNK_AUTH_TOKEN    "XfuxTmxY7PWm6s1sB66Zh6_hJO6duVmn"
+
+// SCHRITT 2: Benötigte Bibliotheken einbinden
+#include <SPI.h>
+#include <WiFiS3.h>          // WLAN-Treiber & NTP-Zeit (WiFi.getTime()) für R4 WiFi
+#include <BlynkSimpleWifi.h> // Verbindung zur Blynk-Cloud über WLAN
+#include <Servo.h>           // Steuert das PWM-Signal für den Servo
+#include <time.h>            // Standard-Zeitfunktionen (struct tm, strftime, tzset)
+
+// --- SCHRITT 3: WLAN-Zugangsdaten ---
+char ssid[] = "iPhone von Coco";
+char pass[] = "jqfY-YG04-5n5e-qxSU";
+
+//  SCHRITT 4: Objekte, Pins und Grundeinstellungen
+Servo meinServo;
+BlynkTimer timer;
+
+const int SERVO_PIN = 9; // Signalkabel des MG996R hängt an Pin 9
+
+// Pulsbreiten in Mikrosekunden für den 360°-Servo:
+// ~1500 µs = Stopp; Werte darüber/darunter bestimmen Richtung & Tempo.
+const int STOPP_US = 1500;
+const int DREH_US  = 2000; // Gegenrichtung wäre z. B. 1000
+
+// Laufzeit in Sekunden (1zu1 vom Slider übernommen; Startwert 70 Sek.)
+int futterSekunden = 70;
+bool laeuftGerade = false;
+int activeTimerId = -1;
+unsigned long startMillis = 0;
+
+// Die 3 Zeitstempel (Format "HH:MM"; "-" oder "aus" deaktiviert einen Slot)
+String zeitV2 = "08:00";
+String zeitV3 = "13:30";
+String zeitV4 = "19:00";
+
+// Merkt sich die Minute, in der automatisch gefüttert wurde (verhindert Mehrfachstart)
+int letzteAusgeloesteMinute = -1;
+
+// Hilfsfunktion: Wandelt Blynk-Sekunden seit Mitternacht (z. B. 58380) oder "H:MM" in "HH:MM" um
+String formatZeitstempel(const BlynkParam &param) {
+  String roh = param.asString();
+  roh.trim();
+
+  if (roh.indexOf(':') >= 0) {
+    if (roh.length() == 4) {
+      roh = "0" + roh; // z. B. "8:05" -> "08:05"
+    }
+    return roh;
+  }
+
+  long sekunden = param.asLong();
+  if (sekunden >= 0 && sekunden < 86400L) {
+    int stunden = sekunden / 3600L;
+    int minuten = (sekunden % 3600L) / 60L;
+    char puffer[6];
+    snprintf(puffer, sizeof(puffer), "%02d:%02d", stunden, minuten);
+    return String(puffer);
+  }
+
+  return roh;
+}
+
+// SCHRITT 5: Servo sicher stoppen & Zustand zurücksetzen
+void servoStoppen() {
+  if (meinServo.attached()) {
+    meinServo.writeMicroseconds(STOPP_US); // Neutral-/Stopp-Puls senden
+    delay(150);                            // Kurz warten, bis das Signal ankommt
+    meinServo.detach();                    // Signal trennen -> kein Nachlaufen/Brummen
+  }
+  unsigned long dauerMs = millis() - startMillis;
+  laeuftGerade = false;
+  activeTimerId = -1;
+  Blynk.virtualWrite(V0, 0);               // Button in der Blynk-App wieder auf AUS (0) setzen
+  Serial.print("Fütterung beendet nach ");
+  Serial.print(dauerMs);
+  Serial.println(" ms - Servo gestoppt.");
+}
+
+// SCHRITT 5b: Fütterung starten (wird sowohl von V0 als auch von den Zeitstempeln genutzt)
+void fuetterungStarten(const char* quelle) {
+  if (laeuftGerade) {
+    Serial.print("Fütterung läuft bereits (Anfrage von: ");
+    Serial.print(quelle);
+    Serial.println(") - übersprungen.");
+    return;
+  }
+
+  // Falls noch ein alter Timer aktiv war, sauber löschen
+  if (activeTimerId != -1) {
+    timer.deleteTimer(activeTimerId);
+    activeTimerId = -1;
+  }
+
+  laeuftGerade = true;
+  startMillis = millis();
+  unsigned long laufzeitMs = (unsigned long)futterSekunden * 1000UL; // Sekunden in ms umrechnen
+
+  Serial.print("Fütterung gestartet über ");
+  Serial.print(quelle);
+  Serial.print(" (");
+  Serial.print(futterSekunden);
+  Serial.print(" Sek. / ");
+  Serial.print(laufzeitMs);
+  Serial.println(" ms)...");
+
+  // Button in der App auf EIN (1) synchronisieren (hilfreich bei automatischem Start)
+  Blynk.virtualWrite(V0, 1);
+
+  // Servo erst beim Start verbinden und losdrehen lassen
+  meinServo.attach(SERVO_PIN, 500, 2500);
+  meinServo.writeMicroseconds(DREH_US);
+
+  // Nach Ablauf der berechneten Millisekunden automatisch servoStoppen() aufrufen
+  activeTimerId = timer.setTimeout(laufzeitMs, servoStoppen);
+}
+
+//  SCHRITT 6: Slider-Wert (V1) einlesen und begrenzen
+BLYNK_WRITE(V1) {
+  int neuerWert = param.asInt();
+
+  if (neuerWert < 1)   neuerWert = 1;
+  if (neuerWert > 300) neuerWert = 300;
+
+  futterSekunden = neuerWert;
+  Serial.print("Laufzeit eingestellt: ");
+  Serial.print(futterSekunden);
+  Serial.println(" Sek.");
+}
+
+//  SCHRITT 7: Start-/Stopp-Button (V0) auswerten
+BLYNK_WRITE(V0) {
+  int buttonStatus = param.asInt();
+
+  // Fall A: Button gedrückt (1) und Servo läuft gerade nicht -> Fütterung starten
+  if (buttonStatus == 1 && !laeuftGerade) {
+    fuetterungStarten("V0 (Manuell)");
+  }
+  // Fall B: Button auf AUS (0) gesetzt, während Servo läuft -> vorzeitig abbrechen
+  else if (buttonStatus == 0 && laeuftGerade) {
+    if (activeTimerId != -1) {
+      timer.deleteTimer(activeTimerId);
+      activeTimerId = -1;
+    }
+    servoStoppen();
+  }
+}
+
+//  SCHRITT 7b: Die 3 Zeitstempel (V2, V3, V4) aus Blynk einlesen
+BLYNK_WRITE(V2) {
+  zeitV2 = formatZeitstempel(param);
+  Serial.print("Zeitstempel V2 gesetzt auf: ");
+  Serial.println(zeitV2);
+}
+
+BLYNK_WRITE(V3) {
+  zeitV3 = formatZeitstempel(param);
+  Serial.print("Zeitstempel V3 gesetzt auf: ");
+  Serial.println(zeitV3);
+}
+
+BLYNK_WRITE(V4) {
+  zeitV4 = formatZeitstempel(param);
+  Serial.print("Zeitstempel V4 gesetzt auf: ");
+  Serial.println(zeitV4);
+}
+
+//  SCHRITT 8: Aktuelle Uhrzeit über WiFiS3 (NTP) holen & in lokale Zeit (DE) wandeln
+bool holeLokaleZeit(struct tm &timeinfoOut) {
+  unsigned long epoch = WiFi.getTime();
+  if (epoch == 0) {
+    return false;
+  }
+
+  // Deutschland (CET/CEST): letzter Sonntag im März 02:00 -> letzter Sonntag im Oktober 03:00
+  setenv("TZ", "CET-1CEST,M3.5.0/2,M10.5.0/3", 1);
+  tzset();
+
+  time_t rawTime = (time_t)epoch;
+  localtime_r(&rawTime, &timeinfoOut);
+  return true;
+}
+
+void uhrzeitSynchronisieren() {
+  struct tm timeinfo;
+  int versuche = 0;
+  while (!holeLokaleZeit(timeinfo) && versuche < 20) {
+    delay(250);
+    versuche++;
+  }
+
+  if (holeLokaleZeit(timeinfo)) {
+    char zeitPuffer[16];
+    strftime(zeitPuffer, sizeof(zeitPuffer), "%H:%M:%S", &timeinfo);
+    Serial.print("Aktuelle Uhrzeit: ");
+    Serial.println(zeitPuffer);
+  } else {
+    Serial.println("Hinweis: NTP-Uhrzeit noch nicht verfügbar.");
+  }
+}
+
+BLYNK_CONNECTED() {
+  Blynk.syncVirtual(V1, V2, V3, V4); // Synchronisiert Slider und alle 3 Zeitstempel
+  uhrzeitSynchronisieren();
+}
+
+//  SCHRITT 8b: Prüft regelmäßig, ob ein aktiver Zeitstempel erreicht wurde
+void zeitstempelPruefen() {
+  struct tm timeinfo;
+  if (!holeLokaleZeit(timeinfo)) {
+    return;
+  }
+
+  // Erst wenn die Uhr eine neue Minute erreicht hat, Sperre wieder freigeben
+  if (letzteAusgeloesteMinute != -1 && timeinfo.tm_min != letzteAusgeloesteMinute) {
+    letzteAusgeloesteMinute = -1;
+  }
+
+  // In dieser Minute wurde bereits ausgelöst
+  if (timeinfo.tm_min == letzteAusgeloesteMinute) {
+    return;
+  }
+
+  char puffer[6];
+  snprintf(puffer, sizeof(puffer), "%02d:%02d", timeinfo.tm_hour, timeinfo.tm_min);
+  String jetzt = String(puffer);
+
+  bool passtV2 = (zeitV2.length() > 0 && zeitV2 != "-" && zeitV2 != "aus" && jetzt == zeitV2);
+  bool passtV3 = (zeitV3.length() > 0 && zeitV3 != "-" && zeitV3 != "aus" && jetzt == zeitV3);
+  bool passtV4 = (zeitV4.length() > 0 && zeitV4 != "-" && zeitV4 != "aus" && jetzt == zeitV4);
+
+  if (passtV2 || passtV3 || passtV4) {
+    letzteAusgeloesteMinute = timeinfo.tm_min;
+    Serial.print("Zeitstempel erreicht: ");
+    Serial.println(jetzt);
+    fuetterungStarten("Zeitplan");
+  }
+}
+
+//  SCHRITT 9: Einmalige Initialisierung beim Start
+void setup() {
+  Serial.begin(9600);
+  Serial.println("Starte Hundefuttermaschine...");
+  pinMode(SERVO_PIN, OUTPUT);
+  digitalWrite(SERVO_PIN, LOW); // Pin sauber auf LOW halten, bis der Servo gebraucht wird
+
+  // Verbindet WLAN und Blynk
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
+
+  // Alle 2 Sekunden prüfen, ob eine der 3 Uhrzeiten erreicht ist
+  timer.setInterval(2000L, zeitstempelPruefen);
+}
+
+//  SCHRITT 10: Laufende Schleife
+void loop() {
+  Blynk.run(); // Hält die Blynk-Verbindung aktiv und verarbeitet App-Eingaben
+  timer.run(); // Führt Timer für Laufzeit-Stopp und Zeitstempel-Prüfung aus
+}
